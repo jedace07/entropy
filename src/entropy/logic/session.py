@@ -230,6 +230,11 @@ class Session(QObject):
             self.report_error(self.tr('Could not add images: {error}').format(error=exc))
             return
 
+        # A drop the app cannot read would otherwise do nothing at all
+        if paths and not images:
+            self.report_error(self.tr('No supported images were found.'))
+            return
+
         self.queue.append(images)
 
         # Show the first image straight away so the comparison view is not empty

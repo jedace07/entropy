@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 from typing import TYPE_CHECKING, Protocol
 
 import numpy as np
@@ -144,10 +145,12 @@ def load_image(path: Path) -> Image.Image:
 def save_output(
     image: Image.Image, source: Path, output_dir: Path, scale: float, staging_path: Path
 ) -> Path:
-    """Publish a complete PNG using an exclusive hard link; never overwrite a file.
+    """Publish a complete PNG under a new name; never overwrite a file.
 
-    Scratch and destination share a directory, making publication atomic. The
-    parent UI owns the scratch filename and also removes it after cancellation.
+    Scratch and destination share a directory, so an exclusive hard link makes
+    publication atomic. File systems without hard links get an exclusive copy
+    instead. The parent UI owns the scratch filename and also removes it after
+    cancellation.
     """
     # Only a scratch file this call created is removed, the published link survives it
     created = False
@@ -158,14 +161,14 @@ def save_output(
             created = True
             image.save(stream, format='PNG', icc_profile=image.info.get('icc_profile'))
 
-        # Linking fails if the name is taken, so count up until a free name is found
+        # Publishing fails if the name is taken, so count up until a free name is found
         stem = f'{source.stem}_{scale:g}x'
         number = 0
         while True:
             suffix = f'_{number}' if number else ''
             destination = output_dir / f'{stem}{suffix}.png'
             try:
-                destination.hardlink_to(staging_path)
+                _publish(staging_path, destination)
             except FileExistsError:
                 number += 1
                 continue
@@ -173,3 +176,26 @@ def save_output(
     finally:
         if created:
             staging_path.unlink(missing_ok=True)
+
+
+def _publish(staging_path: Path, destination: Path) -> None:
+    """Give the finished scratch file its final name, raising FileExistsError if taken."""
+    try:
+        destination.hardlink_to(staging_path)
+    except FileExistsError:
+        raise
+    except OSError:
+        # FAT and exFAT drives have no hard links, so fall back to an exclusive copy
+        _copy_exclusive(staging_path, destination)
+
+
+def _copy_exclusive(staging_path: Path, destination: Path) -> None:
+    """Copy into a new file, removing the partial copy if writing fails."""
+    with destination.open('xb') as target:
+        try:
+            with staging_path.open('rb') as stream:
+                shutil.copyfileobj(stream, target)
+        except BaseException:
+            target.close()
+            destination.unlink(missing_ok=True)
+            raise

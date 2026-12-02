@@ -63,8 +63,7 @@ Use x64 Python 3.14 and the x64 toolchain. The helper builds OpenCL support
 into a static MNN runtime and installs the Python extension for the app; the
 standard MNN wheel is not a substitute for this GPU build. Install current GPU
 drivers providing OpenCL. A separate OpenCL SDK is not
-required. Qt uses its native Windows file dialogs, and output folders must be
-on a filesystem with hard-link support, such as NTFS; FAT32/exFAT are unsupported.
+required. Qt uses its native Windows file dialogs.
 
 The runtime is installed in the user's application data directory, separately
 from `.venv`. Normal `uv sync` does not remove it. The app prefers this runtime
@@ -157,9 +156,10 @@ contains reusable controls and `Theme.qml` holds the color and typography tokens
 - Filenames reflect the chosen scale, such as `photo_1.5x.png` or `photo_0.5x.png`.
   Existing files are preserved: `photo_4x.png`, `photo_4x_1.png`, etc.
 
-Folder import is non-recursive. Animated/multipage images are rejected. Output
-publication uses exclusive hard links and therefore needs a filesystem supporting
-them, such as ext4, Btrfs or NTFS. Completed outputs survive cancellation; the
+Folder import is non-recursive. Animated/multipage images are rejected. Outputs
+are published atomically with exclusive hard links; on file systems without them,
+such as FAT32 and exFAT, they are copied to a new file instead, which still never
+overwrites an existing one. Completed outputs survive cancellation; the
 current output scratch file is removed. Force-killing the entire application can
 leave hidden scratch files. An interrupted model download is never treated as an
 installed model, but can leave an unused `.model-*.part` file.
@@ -210,11 +210,12 @@ flatpak run --command=flatpak-builder-lint org.flatpak.Builder appstream flatpak
 flatpak run --command=flatpak-builder-lint org.flatpak.Builder repo flatpak-repo
 ```
 
-The only direct filesystem access is the default output folder,
-`~/Pictures/Upscaled`. Images and other output folders are granted through the
-file chooser portal or by dragging them in from a file manager, and opening the
-output folder also uses a portal. Other permissions are limited to GPU rendering
-and compute, Wayland, fallback X11, and shared IPC for X11. The sandbox has no network, audio, unrestricted device,
+The app has read and write access to the home folder and to external drives
+under `/media`, `/run/media` and `/mnt`, because files dragged in from a file
+manager arrive as plain paths the sandbox must be able to open. Other locations
+can still be chosen through the file chooser portal, and opening the output
+folder also uses a portal. Other permissions are limited to GPU rendering and compute,
+Wayland, fallback X11, and shared IPC for X11. The sandbox has no network, audio, unrestricted device,
 or unrestricted D-Bus permissions. The bundled model makes offline startup
 and processing possible without a host Python environment or a user-built MNN
 runtime. Host GPU drivers must still be available through Flatpak's graphics

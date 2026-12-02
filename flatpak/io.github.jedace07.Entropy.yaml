@@ -9,9 +9,12 @@ finish-args:
   - --socket=fallback-x11
   - --share=ipc
   - --device=dri
-  # Images and other output folders come through the file chooser portal and
-  # drag and drop, so only the default output folder needs direct access
-  - --filesystem=xdg-pictures/Upscaled:create
+  # Files dragged in from a file manager arrive as plain host paths, so images and
+  # output folders in the home folder and on external drives need direct access
+  - --filesystem=home
+  - --filesystem=/media
+  - --filesystem=/run/media
+  - --filesystem=/mnt
   - --env=ENTROPY_MODEL_DIR=/app/share/entropy/models
   - --env=OCL_ICD_VENDORS=/app/etc/OpenCL/vendors
 

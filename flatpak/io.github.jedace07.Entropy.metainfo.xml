@@ -58,6 +58,7 @@
   </supports>
 
   <releases>
+    <release version="1.0.0" date="2026-12-01" type="stable"/>
     <release version="0.3.0~alpha.4" date="2026-11-19" type="development"/>
     <release version="0.3.0~alpha.3" date="2026-11-18" type="development"/>
     <release version="0.3.0~alpha.2" date="2026-11-17" type="development"/>

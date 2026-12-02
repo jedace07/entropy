@@ -35,8 +35,7 @@ shows download progress and caches the model for offline use. Add images,
 choose the output size and folder, and upscale. GPU acceleration is automatic.
 Use **Retry setup** in **Diagnostics** to retry model installation and check the runtime again.
 
-On this development machine the GPU runtime has already been built and installed.
-On a fresh development machine, build it once:
+On a fresh development machine, build the GPU runtime once:
 
 ```bash
 uv run python scripts/build_mnn.py
@@ -169,8 +168,8 @@ Tiling bounds GPU intermediate memory; the complete images still occupy host
 RAM. Smaller tiles help with GPU memory pressure. Padding reduces seams but is
 not a guarantee of full-frame equivalence. Previews are limited to 2048 pixels
 per side. RGB color profiles are retained without explicit color conversion;
-non-RGB input profiles are dropped after Pillow's RGB conversion. HDR, video,
-scales above 4×, installers and Windows GPU validation are not included.
+non-RGB input profiles are dropped after Pillow's RGB conversion. HDR, video
+and scales above 4× are not supported.
 
 ## Flatpak
 
@@ -227,27 +226,27 @@ The version in `pyproject.toml` is the only place the version is set. Use
 `uv version` to change it in `pyproject.toml` and `uv.lock`:
 
 ```bash
-# Stable patch: 0.3.0 -> 0.3.1
+# Stable patch: 1.0.0 -> 1.0.1
 uv version --bump patch
 
-# First alpha of the next minor: 0.3.0 -> 0.4.0a1
+# First alpha of the next minor: 1.0.0 -> 1.1.0a1
 uv version --bump minor --bump alpha
 
-# Subsequent alpha: 0.4.0a1 -> 0.4.0a2
+# Subsequent alpha: 1.1.0a1 -> 1.1.0a2
 uv version --bump alpha
 
-# Promote a prerelease: 0.4.0a2 -> 0.4.0
+# Promote a prerelease: 1.1.0a2 -> 1.1.0
 uv version --bump stable
 ```
 
 Add a matching `<release>` entry to the top of
 `flatpak/io.github.jedace07.Entropy.metainfo.xml`, writing prereleases as
-`0.4.0~alpha.1` so software centers order them before `0.4.0`. Commit and push
+`1.1.0~alpha.1` so software centers order them before `1.1.0`. Commit and push
 the bump, then run **Build draft release** from the Actions tab.
 It builds all three packages and creates a draft GitHub release for that commit with
 generated release notes. Review the draft and publish it, which creates the tag.
-Release tags spell prereleases out, so `0.4.0a1` becomes `v0.4.0-alpha.1` and is
-marked as a GitHub prerelease, while `0.4.0` becomes `v0.4.0` and is a stable
+Release tags spell prereleases out, so `1.1.0a1` becomes `v1.1.0-alpha.1` and is
+marked as a GitHub prerelease, while `1.1.0` becomes `v1.1.0` and is a stable
 release. The workflow refuses to run for a version that already has a release.
 
 ## Automated builds

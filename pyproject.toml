@@ -139,6 +139,8 @@ unfixable = [
 [tool.ruff.lint.per-file-ignores]
 # The entry point defers the GUI and worker imports so each process loads only its own side
 'src/entropy/__main__.py' = ['import-outside-top-level']
+# Only Linux builds ship QtDBus, so the file transfer portal loads it on demand
+'src/entropy/ui/file_transfer.py' = ['import-outside-top-level']
 # Build and check scripts deliberately run developer tools found on PATH
 'scripts/*.py' = ['start-process-with-partial-path']
 

@@ -214,7 +214,12 @@ The app has read and write access to the home folder and to external drives
 under `/media`, `/run/media` and `/mnt`, because files dragged in from a file
 manager arrive as plain paths the sandbox must be able to open. Other locations
 can still be chosen through the file chooser portal, and opening the output
-folder also uses a portal. Other permissions are limited to GPU rendering and compute,
+folder also uses a portal.
+
+Inside the sandbox, Qt replaces a drop's paths with the file transfer portal's
+key whenever its own portal request fails, as it does for drags from Dolphin.
+`ui/file_transfer.py` then retrieves the files from the portal during the drop,
+before the drag source ends the transfer. Other permissions are limited to GPU rendering and compute,
 Wayland, fallback X11, and shared IPC for X11. The sandbox has no network, audio, unrestricted device,
 or unrestricted D-Bus permissions. The bundled model makes offline startup
 and processing possible without a host Python environment or a user-built MNN

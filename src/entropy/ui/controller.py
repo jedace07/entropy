@@ -11,6 +11,7 @@ from PySide6.QtQml import QmlElement, QmlUncreatable
 
 from entropy.logic.image_queue import preview_url
 from entropy.paths import uses_macos_sandbox
+from entropy.ui.file_transfer import TRANSFER_FORMAT, retrieve_files
 from entropy.ui.preview import image_aspect
 
 if TYPE_CHECKING:
@@ -205,16 +206,19 @@ class AppController(QObject):
         """Select an image for before/after comparison."""
         self.app.session.select(row)
 
+    @Property(str, constant=True)
+    def transferFormat(self) -> str:
+        return TRANSFER_FORMAT
+
     @Slot('QVariantList')
     def addUrls(self, urls: list[QUrl | str]) -> None:
-        """Accept local file and folder URLs from native dialogs or drag and drop."""
-        # Drag and drop hands over strings, dialogs hand over QUrl objects
-        paths: list[Path] = []
-        for value in urls:
-            url = value if isinstance(value, QUrl) else QUrl(value)
-            if url.isLocalFile():
-                paths.append(Path(url.toLocalFile()))
+        """Accept local file and folder URLs from native dialogs."""
+        self.app.session.add_paths(_local_paths(urls))
 
+    @Slot('QVariantList', str)
+    def addDrop(self, urls: list[QUrl | str], transfer: str) -> None:
+        """Accept dropped files, asking the portal for them when Qt could not."""
+        paths = _local_paths(urls) or retrieve_files(transfer)
         self.app.session.add_paths(paths)
 
     @Slot()
@@ -262,3 +266,13 @@ class AppController(QObject):
     def shutdown(self) -> None:
         """Reap the worker and persist preferences before the window closes."""
         self.app.shutdown()
+
+
+def _local_paths(urls: list[QUrl | str]) -> list[Path]:
+    """Keep the local files among URLs, which QML hands over as strings or QUrl objects."""
+    paths: list[Path] = []
+    for value in urls:
+        url = value if isinstance(value, QUrl) else QUrl(value)
+        if url.isLocalFile():
+            paths.append(Path(url.toLocalFile()))
+    return paths

@@ -55,7 +55,7 @@ Item {
         }
         onDropped: drop => {
             if (drop.hasUrls) {
-                root.controller.addUrls(drop.urls);
+                root.controller.addDrop(drop.urls, drop.getDataAsString(root.controller.transferFormat));
                 drop.acceptProposedAction();
             }
         }

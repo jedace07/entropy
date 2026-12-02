@@ -38,7 +38,6 @@ windows-build = [
 
 [project.scripts]
 entropy = "entropy.__main__:main"
-app = "entropy.__main__:main"
 
 [tool.pyside6-project]
 # The entry point, the module declaring QML types and one QML file, for QML tooling metadata
@@ -124,8 +123,8 @@ ignore = [
     "missing-copyright-notice",
     "shebang-missing-executable-file",
     "ambiguous-unicode-character-string",
-    "unsorted-dunder-all",  # Public export order is a tested compatibility contract
-    "unsorted-dunder-slots",  # Slot order is a tested compatibility contract
+    "unsorted-dunder-all",  # Public export order is deliberate
+    "unsorted-dunder-slots",  # Slot order is deliberate
     "N",  # Qt and QML need camelCase signals, properties and overrides
 
     # Data models and library-specific rules

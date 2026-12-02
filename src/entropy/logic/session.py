@@ -25,7 +25,6 @@ from entropy.core.events import (
 )
 from entropy.core.imaging import SUPPORTED_SUFFIXES
 from entropy.core.macos_sandbox import share_job_paths
-from entropy.core.models import DEFAULT_PROFILE
 from entropy.logic.image_queue import EntryState, ImageQueue, QueueEntry
 from entropy.paths import uses_macos_sandbox
 
@@ -85,7 +84,6 @@ class Session(QObject):
         self.selected = -1
         self.has_error = False
         self.status = self.tr('Ready')
-        self.model_status = self.tr('Installs automatically · 4.9 MB')
         self.logs: list[str] = []
 
         self._load_settings()
@@ -295,7 +293,6 @@ class Session(QObject):
             request = UpscaleRequest(
                 images=images,
                 output_dir=output,
-                profile=DEFAULT_PROFILE,
                 output_scale=self._output_scale,
                 tile_size=self._tile,
                 padding=self._padding,
@@ -337,14 +334,10 @@ class Session(QObject):
             case ModelDownload(done=done, total=total):
                 self.progress = done / total
                 self.indeterminate = False
-                self.model_status = self.tr('Downloading… {percent}%').format(
-                    percent=round(self.progress * 100)
-                )
                 self.status = self.tr('Downloading the enhancement model…')
 
             case ModelReady():
                 self.model_ready = True
-                self.model_status = self.tr('Ready for offline use')
 
             case RuntimeReady(available=available, runtime_path=runtime_path):
                 self._apply_runtime(available, runtime_path)

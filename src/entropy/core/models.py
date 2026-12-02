@@ -13,8 +13,8 @@ from typing import IO, TYPE_CHECKING
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
-from entropy.core.config import ModelProfile
 from entropy.paths import data_dir, is_compiled
+from entropy.version import application_version
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -28,6 +28,7 @@ class ModelArtifact:
     url: str
     sha256: str
     size: int
+    scale: int
 
     @property
     def filename(self) -> str:
@@ -41,8 +42,8 @@ DEFAULT_MODEL = ModelArtifact(
     '095c5d0cf5ae6bd23e7d6b046cac5f63e8b4ecc8/realesr-general-x4v3.mnn',
     sha256='4a8999e30500cd550cc807b53a6af8153390aa39bdc61b2fe53b20c2141dc442',
     size=4_865_320,
+    scale=4,
 )
-DEFAULT_PROFILE = ModelProfile(scale=4)
 
 # Download in small chunks so progress updates stay smooth
 DOWNLOAD_CHUNK = 64 * 1024
@@ -147,7 +148,7 @@ def _receive(
     if progress:
         progress(0, artifact.size)
 
-    request = Request(artifact.url, headers={'User-Agent': 'Entropy/0.1'})  # ruff: ignore[suspicious-url-open-usage] - checked above
+    request = Request(artifact.url, headers={'User-Agent': f'Entropy/{application_version()}'})  # ruff: ignore[suspicious-url-open-usage] - checked above
     digest = hashlib.sha256()
     count = 0
 

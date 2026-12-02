@@ -15,9 +15,9 @@ from entropy.paths import MACOS_WORKER, is_compiled, uses_macos_sandbox
 if TYPE_CHECKING:
     from entropy.core.config import UpscaleRequest
 
-type WorkerMode = Literal['probe', 'prepare', 'job', 'check-bundle']
+type WorkerMode = Literal['prepare', 'job', 'check-bundle']
 
-# Generous enough for a cold driver, short enough to surface a hung probe
+# Generous enough for a cold driver, short enough to surface a hung GPU probe
 PROBE_TIMEOUT_MS = 30_000
 
 # How long closing the window waits for a killed worker to exit
@@ -56,7 +56,7 @@ class WorkerHost(QObject):
         return self._process is not None
 
     def start(self, mode: WorkerMode, request: UpscaleRequest | None = None) -> None:
-        """Start a probe, a model setup, or a batch job read by the worker from stdin."""
+        """Start a model setup, a bundle check, or a batch job read by the worker from stdin."""
         if self.running:
             msg = 'A worker is already running.'
             raise RuntimeError(msg)
@@ -89,9 +89,6 @@ class WorkerHost(QObject):
         if request is not None:
             process.write(request.model_dump_json().encode())
         process.closeWriteChannel()
-
-        if mode == 'probe':
-            self._probe_timeout.start(PROBE_TIMEOUT_MS)
 
     def cancel(self) -> None:
         """Kill the isolated worker, including a blocked native GPU call."""

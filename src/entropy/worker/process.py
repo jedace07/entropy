@@ -31,7 +31,7 @@ from entropy.core.events import (
 )
 from entropy.core.imaging import load_image, save_output, upscale_image
 from entropy.core.macos_sandbox import check_sandbox_write_denied, resolve_bookmarks
-from entropy.core.models import ensure_default_model
+from entropy.core.models import DEFAULT_MODEL, ensure_default_model
 from entropy.paths import uses_macos_sandbox
 from entropy.worker.engine import MnnRunner, gpu_available, import_mnn
 
@@ -40,7 +40,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-USAGE = 'Expected --probe, --prepare, --check-bundle, or --job with the request JSON on stdin.'
+USAGE = 'Expected --prepare, --check-bundle, or --job with the request JSON on stdin.'
 
 
 def emit(event: WorkerEvent) -> None:
@@ -55,13 +55,9 @@ def run_batch(request: UpscaleRequest) -> int:
     # Downscaling and plain resizing never need the model, so only load it to enlarge
     runner = None
     if request.output_scale > 1:
-        model_path = request.model_path or prepare_model()
-        if not model_path.is_file() or model_path.suffix.lower() != '.mnn':
-            msg = 'The enhancement model is missing. Retry model installation.'
-            raise ValueError(msg)
-
+        model_path = prepare_model()
         emit(Status(message='Preparing enhancement…'))
-        runner = MnnRunner(str(model_path), request.profile)
+        runner = MnnRunner(str(model_path), DEFAULT_MODEL.scale)
 
     failed = 0
     for index, path in enumerate(request.images):
@@ -73,7 +69,7 @@ def run_batch(request: UpscaleRequest) -> int:
             result = upscale_image(
                 image,
                 runner,
-                scale=request.profile.scale,
+                scale=DEFAULT_MODEL.scale,
                 output_scale=request.output_scale,
                 tile_size=request.tile_size,
                 padding=request.padding,
@@ -123,10 +119,6 @@ def _tile_progress(index: int, done: int, total: int) -> None:
 def run(arguments: list[str]) -> int:
     """Run one worker mode and return the process exit code."""
     match arguments:
-        case ['--probe']:
-            probe_runtime()
-            return 0
-
         case ['--prepare']:
             prepare_model()
             probe_runtime()

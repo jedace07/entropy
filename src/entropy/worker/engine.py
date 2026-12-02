@@ -12,7 +12,6 @@ from entropy.paths import is_compiled
 from entropy.worker.runtime import activate_local_runtime
 
 if TYPE_CHECKING:
-    from entropy.core.config import ModelProfile
     from entropy.core.imaging import FloatImage
 
 # MNN's session mode that keeps the chosen backend primary instead of falling back to CPU
@@ -96,9 +95,9 @@ def _unavailable_message(backend_name: str) -> str:
 
 
 class MnnRunner:
-    """Run a dynamic RGB model with MNN's Module/RuntimeManager API."""
+    """Run a dynamic NCHW RGB model with MNN's Module/RuntimeManager API."""
 
-    def __init__(self, model_path: str, profile: ModelProfile) -> None:
+    def __init__(self, model_path: str, scale: int) -> None:
         backend_name, backend_id = gpu_backend()
 
         # Fail early with a useful message, MNN's own errors only say the backend is missing
@@ -107,7 +106,7 @@ class MnnRunner:
             raise InferenceError(_unavailable_message(backend_name))
 
         self._expr = import_module('MNN.expr')
-        self._profile = profile
+        self._scale = scale
 
         nn = import_module('MNN.nn')
         self._runtime = nn.create_runtime_manager(
@@ -117,11 +116,7 @@ class MnnRunner:
 
         # Empty name lists let MNN discover the model's single input and output
         self._module = nn.load_module_from_file(
-            model_path,
-            [profile.input_name] if profile.input_name else [],
-            [profile.output_name] if profile.output_name else [],
-            runtime_manager=self._runtime,
-            shape_mutable=True,
+            model_path, [], [], runtime_manager=self._runtime, shape_mutable=True
         )
         self._input_format = self._validate_model(model_path)
 
@@ -133,16 +128,15 @@ class MnnRunner:
 
         input_names, output_names = info['inputNames'], info['outputNames']
         if len(input_names) != 1 or len(output_names) != 1 or len(inputs) != 1:
-            msg = 'Select a model with exactly one image input and output.'
+            msg = 'The model must have exactly one image input and output.'
             raise InferenceError(msg)
 
         if input_names[0] not in inputs or output_names[0] not in graph:
-            msg = 'The tensor names in the model profile were not found in the model.'
+            msg = 'The model input and output tensors were not found in the model.'
             raise InferenceError(msg)
 
         source = inputs[input_names[0]]
-        channel_axis = 1 if self._profile.layout == 'NCHW' else 3
-        if len(source.shape) != 4 or source.shape[channel_axis] != 3:
+        if len(source.shape) != 4 or source.shape[1] != 3:
             msg = 'The model must accept a batch of three-channel RGB images.'
             raise InferenceError(msg)
 
@@ -156,27 +150,18 @@ class MnnRunner:
         """Execute one tile and validate its spatial scale and pixel values."""
         expr = self._expr
 
-        # Add the batch axis, and move channels first for NCHW models
-        if self._profile.layout == 'NCHW':
-            data = np.ascontiguousarray(pixels.transpose(2, 0, 1)[None])
-            order = expr.NCHW
-        else:
-            data = np.ascontiguousarray(pixels[None])
-            order = expr.NHWC
-
-        value = expr.const(data, list(data.shape), order, expr.float)
+        # Add the batch axis and move channels first
+        data = np.ascontiguousarray(pixels.transpose(2, 0, 1)[None])
+        value = expr.const(data, list(data.shape), expr.NCHW, expr.float)
         value = expr.convert(value, self._input_format)
         output = self._module.forward(value)
         result = np.asarray(expr.convert(output, expr.NHWC).read(), dtype=np.float32)
 
-        # A wrong profile shows up here as a shape mismatch, not as garbage pixels
+        # A wrong scale shows up here as a shape mismatch, not as garbage pixels
         height, width = pixels.shape[:2]
-        expected = (1, height * self._profile.scale, width * self._profile.scale, 3)
+        expected = (1, height * self._scale, width * self._scale, 3)
         if result.shape != expected:
-            msg = (
-                f'Model returned {result.shape}; expected {expected}. '
-                'Check the model scale and layout in its JSON profile.'
-            )
+            msg = f'Model returned {result.shape}; expected {expected}.'
             raise InferenceError(msg)
 
         if not np.isfinite(result).all():

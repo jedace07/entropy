@@ -77,16 +77,8 @@ class AppController(QObject):
         return self.app.session.busy
 
     @Property(bool, notify=stateChanged)
-    def preparing(self) -> bool:
-        return self.app.session.preparing
-
-    @Property(bool, notify=stateChanged)
     def canEdit(self) -> bool:
         return self.app.session.can_edit
-
-    @Property(bool, notify=stateChanged)
-    def modelReady(self) -> bool:
-        return self.app.session.model_ready
 
     @Property(bool, notify=stateChanged)
     def canStart(self) -> bool:
@@ -95,10 +87,6 @@ class AppController(QObject):
     @Property(str, notify=stateChanged)
     def statusText(self) -> str:
         return self.app.session.status
-
-    @Property(str, notify=stateChanged)
-    def modelStatus(self) -> str:
-        return self.app.session.model_status
 
     @Property(float, notify=stateChanged)
     def progress(self) -> float:
@@ -130,11 +118,6 @@ class AppController(QObject):
     def selectedName(self) -> str:
         entry = self.app.session.selected_entry
         return entry.path.name if entry else ''
-
-    @Property(QUrl, notify=selectionChanged)
-    def originalUrl(self) -> QUrl:
-        entry = self.app.session.selected_entry
-        return QUrl.fromLocalFile(str(entry.path)) if entry else QUrl()
 
     @Property(QUrl, notify=selectionChanged)
     def originalPreviewUrl(self) -> QUrl:

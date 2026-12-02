@@ -1,0 +1,58 @@
+name: Merge Dependabot updates
+
+# Checks Dependabot's Python updates and merges them when every check passes.
+# Major updates stay open for review.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && startsWith(github.head_ref, 'dependabot/uv/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: "3.14"
+          enable-cache: true
+
+      # Qt needs the EGL and GL loaders even when rendering offscreen
+      - name: Install Qt runtime libraries
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libegl1 libgl1 libxkbcommon0 libfontconfig1
+
+      - run: uv sync --locked
+
+      - name: Lint
+        run: |
+          uv run --locked ruff check
+          uv run --locked ruff format --check
+
+      - name: Type check
+        run: uv run --locked pyright
+
+      - name: Smoke test without hardware acceleration
+        run: uv run --locked python scripts/smoke_test.py
+
+  merge:
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - id: metadata
+        uses: dependabot/fetch-metadata@v3.1.0
+
+      - name: Merge minor and patch updates
+        if: steps.metadata.outputs.update-type != 'version-update:semver-major'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --squash --delete-branch "$PR_URL"

@@ -264,7 +264,7 @@ Build artifacts:
 All builds must succeed before **Build draft release** creates the draft
 release. Run **Build packages** manually from the Actions tab to download build
 artifacts without creating a release. Ordinary pushes and pull requests do not
-run a workflow.
+run a workflow, except Dependabot's.
 
 The workflow runs a CPU-only smoke check on Linux and validates the Windows
 installation. It does not install the `dev` dependency group or run lint checks. The Windows
@@ -383,7 +383,12 @@ editor. qmllint gets absolute paths because with relative ones it fails to match
 undeclared. Format with
 `uv run pyside6-qmlformat -i -W 100 $(find src/entropy/ui/qml -name '*.qml')`.
 
-Weekly dependency updates are configured.
+Dependabot opens weekly updates for Python packages and GitHub Actions. Minor
+and patch Python updates arrive as one grouped pull request, which **Merge
+Dependabot updates** lints, type checks and smoke tests, then squash merges
+when everything passes. Major Python updates and Actions updates stay open for
+review. `flatpak/python-dependencies.yaml` pins its wheels separately, so
+update it by hand to bring new versions to the Flatpak.
 
 Availability is reported by MNN; inference checks
 also validate output pixels so a successful probe alone is not treated as proof.
